@@ -141,24 +141,35 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     // drivers
 
-   public boolean addDriver(IDriver driver) {
-      return false;
+     public boolean addDriver(IDriver driver) {
+      if (driver == null || driver.getVehiclePlate() == null || driver.getVehicleType() == null)
+         return false;
+   
+        // check the id and the plate first so we don't add it to some indexes only
+      if (driversById.findKey(driver.getId()) || driversByPlate.findKey(driver.getVehiclePlate()))
+         return false;
+   
+        // add it to the three drivers indexes
+      driversById.insert(driver.getId(), driver);
+      driversByPlate.insert(driver.getVehiclePlate(), driver);
+      addToIndex(driversByVehicleType, driver.getVehicleType(), driver.getId(), driver);
+      return true;
    }
 
    public IDriver searchDriverById(int driverId) {
+      if (driversById.findKey(driverId))
+         return driversById.retrieve();
       return null;
    }
 
+    // drivers of this vehicle type sorted by ID (the inner BST of the type)
    public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) {
-      return new LinkedList<IDriver>();
+      return searchIndex(driversByVehicleType, vehicleType);
    }
 
+    // all drivers sorted by ID
    public LinkedList<IDriver> getAllDrivers() {
-      return new LinkedList<IDriver>();
-   }
-
-   public boolean removeDriver(int driverId) {
-      return false;
+      return driversById.inOrder();
    }
 
     // rides
