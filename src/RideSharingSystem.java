@@ -251,6 +251,32 @@ public class RideSharingSystem implements IRideSharingSystem {
       return driversById.inOrder();
    }
 
+    // removes the driver after deleting all their rides
+   public boolean removeDriver(int driverId) {
+      if (!driversById.findKey(driverId))
+         return false;
+      IDriver driver = driversById.retrieve();
+   
+        // inOrder gives a new list, so cancelling rides does not change the list we are walking on
+      LinkedList<IRide> rides = driver.getSchedule().inOrder();
+      if (!rides.empty()) {
+         rides.findFirst();
+         while (true) {
+               // cancelRide removes the ride from every index and every schedule
+            cancelRide(rides.retrieve().getRideId());
+         
+            if (rides.last())
+               break;
+            rides.findNext();
+         }
+      }
+   
+        // remove the driver from the three drivers indexes
+      driversById.removeKey(driverId);
+      driversByPlate.removeKey(driver.getVehiclePlate());
+      removeFromIndex(driversByVehicleType, driver.getVehicleType(), driverId);
+      return true;
+   }
     // rides
 
    public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId) {
