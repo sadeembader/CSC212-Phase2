@@ -403,8 +403,22 @@ public class Main {
                }
                break;
                
-            case 12: // remove a rider
+              case 12: // remove a rider
+               try {
+                  System.out.print("Enter rider ID: ");
+                  int removeId = input.nextInt();
+                  input.nextLine();
+ 
+                  if (system.removeRider(removeId))
+                     System.out.println("Rider removed successfully!");
+                  else
+                     System.out.println("Error: No rider found with this ID.");
+               } catch (Exception e) {
+                  System.out.println("Error: Please enter a number.");
+                  input.nextLine();
+               }
                break;
+ 
             case 0:
                System.out.println("Exiting the system.");
                break;

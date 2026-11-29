@@ -69,8 +69,24 @@ public class RideSharingSystem implements IRideSharingSystem {
     // loading the files
 
     // each line: riderId,name,email,phoneNumber,homeCity
+    // add the middle rider first so the ID tree is balanced
    public int loadRidersFromCSV(String ridersFilePath) {
-      int count = 0;
+      // count the lines to know the array size
+      int lines = 0;
+      try {
+         Scanner file = new Scanner(new File(ridersFilePath));
+         while (file.hasNextLine()) {
+            file.nextLine();
+            lines++;
+         }
+         file.close();
+      } catch (FileNotFoundException e) {
+         return -1;
+      }
+ 
+      // read the riders into the array
+      IRider[] arr = new IRider[lines];
+      int size = 0;
       try {
          Scanner file = new Scanner(new File(ridersFilePath));
          while (file.hasNextLine()) {
@@ -79,18 +95,42 @@ public class RideSharingSystem implements IRideSharingSystem {
                continue; // empty or wrong line
             try {
                int id = Integer.parseInt(parts[0]);
-               if (addRider(new Rider(id, parts[1], parts[2], parts[3], parts[4])))
-                  count++;
+               arr[size] = new Rider(id, parts[1], parts[2], parts[3], parts[4]);
+               size++;
             } catch (IllegalArgumentException e) {
-                    // wrong id or phone, skip the line
+               // wrong id or phone, skip it
             }
          }
          file.close();
-         return count;
       } catch (FileNotFoundException e) {
          return -1;
       }
+ 
+      // sort by ID (insertion sort)
+      for (int i = 1; i < size; i++) {
+         int j = i;
+         while (j > 0 && arr[j - 1].getId() > arr[j].getId()) {
+            IRider tmp = arr[j];
+            arr[j] = arr[j - 1];
+            arr[j - 1] = tmp;
+            j--;
+         }
+      }
+ 
+      return addMiddle(arr, 0, size - 1);
    }
+ 
+    // add the middle one, then the same for each half
+   private int addMiddle(IRider[] arr, int low, int high) {
+      if (low > high)
+         return 0;
+      int mid = (low + high) / 2;
+      int count = 0;
+      if (addRider(arr[mid]))
+         count = 1;
+      return count + addMiddle(arr, low, mid - 1) + addMiddle(arr, mid + 1, high);
+   }
+ 
 
        // each line: driverId,name,phoneNumber,vehiclePlate,vehicleType
    public int loadDriversFromCSV(String driversFilePath) {
@@ -213,10 +253,46 @@ public class RideSharingSystem implements IRideSharingSystem {
    public LinkedList<IRider> getAllRiders() {
       return ridersById.inOrder();
    }
-
+      
    public boolean removeRider(int riderId) {
-      return false;
+      if (!ridersById.findKey(riderId))
+         return false;
+      IRider rider = ridersById.retrieve();
+ 
+      // use a copy so we can remove from the schedule
+      LinkedList<IRide> rides = rider.getSchedule().inOrder();
+      if (!rides.empty()) {
+         rides.findFirst();
+         while (true) {
+            IRide ride = rides.retrieve();
+ 
+            // private ride
+            if (ride instanceof IPrivateRide) {
+               cancelRide(ride.getRideId());
+            }
+            // shared ride, cancel it if empty
+            else if (ride instanceof ISharedRide) {
+               ISharedRide shared = (ISharedRide) ride;
+               shared.removeParticipantById(riderId);
+               rider.getSchedule().removeKey(ride.getTimeSlot());
+               if (shared.isEmpty())
+                  cancelRide(ride.getRideId());
+            }
+ 
+            if (rides.last())
+               break;
+            rides.findNext();
+         }
+      }
+ 
+      // remove from the riders indexes
+      ridersById.removeKey(riderId);
+      removeFromIndex(ridersByName, rider.getName(), riderId);
+      removeFromIndex(ridersByHomeCity, rider.getHomeCity(), riderId);
+      return true;
    }
+
+   
 
     // drivers
 
