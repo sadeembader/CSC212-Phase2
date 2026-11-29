@@ -544,8 +544,29 @@ public class RideSharingSystem implements IRideSharingSystem {
     return result;
        }
        
-  public LinkedList<IDriver> findAvailableDrivers(ITimeSlot timeSlot, VehicleType vehicleType) {
-      return new LinkedList<IDriver>();
+      // drivers of this type with no ride overlapping the time slot, sorted by ID
+   public LinkedList<IDriver> findAvailableDrivers(ITimeSlot timeSlot, VehicleType vehicleType) {
+      LinkedList<IDriver> result = new LinkedList<IDriver>();
+      if (timeSlot == null)
+         return result;
+   
+        // the drivers of this type, sorted by ID
+      LinkedList<IDriver> drivers = searchDriversByVehicleType(vehicleType);
+      if (drivers.empty())
+         return result;
+   
+      drivers.findFirst();
+      while (true) {
+         IDriver driver = drivers.retrieve();
+            // findKey is true only if a ride in the schedule overlaps the time slot
+         if (!driver.getSchedule().findKey(timeSlot))
+            result.insert(driver);
+      
+         if (drivers.last())
+            break;
+         drivers.findNext();
+      }
+      return result;
    }
 
     // tree statistics
@@ -554,11 +575,57 @@ public class RideSharingSystem implements IRideSharingSystem {
       return ridersById.nbKeyComp(riderId);
    }
 
+       // size of the index (for a BST inside a BST: the number of keys of the outer BST)
    public int indexSize(IndexName index) {
+      if (index == null)
+         return 0;
+      switch (index) {
+         case RIDERS_BY_ID:
+            return ridersById.size();
+         case RIDERS_BY_NAME:
+            return ridersByName.size();
+         case RIDERS_BY_HOME_CITY:
+            return ridersByHomeCity.size();
+         case DRIVERS_BY_ID:
+            return driversById.size();
+         case DRIVERS_BY_PLATE:
+            return driversByPlate.size();
+         case DRIVERS_BY_VEHICLE_TYPE:
+            return driversByVehicleType.size();
+         case RIDES_BY_ID:
+            return ridesById.size();
+         case RIDES_BY_PICKUP_LOCATION:
+            return ridesByPickupLocation.size();
+         case RIDES_BY_PICKUP_TIME:
+            return ridesByPickupTime.size();
+      }
       return 0;
    }
 
+    // height of the index (for a BST inside a BST: the height of the outer BST)
    public int indexHeight(IndexName index) {
+      if (index == null)
+         return 0;
+      switch (index) {
+         case RIDERS_BY_ID:
+            return ridersById.height();
+         case RIDERS_BY_NAME:
+            return ridersByName.height();
+         case RIDERS_BY_HOME_CITY:
+            return ridersByHomeCity.height();
+         case DRIVERS_BY_ID:
+            return driversById.height();
+         case DRIVERS_BY_PLATE:
+            return driversByPlate.height();
+         case DRIVERS_BY_VEHICLE_TYPE:
+            return driversByVehicleType.height();
+         case RIDES_BY_ID:
+            return ridesById.height();
+         case RIDES_BY_PICKUP_LOCATION:
+            return ridesByPickupLocation.height();
+         case RIDES_BY_PICKUP_TIME:
+            return ridesByPickupTime.height();
+      }
       return 0;
    }
 }
