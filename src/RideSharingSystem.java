@@ -92,12 +92,91 @@ public class RideSharingSystem implements IRideSharingSystem {
       }
    }
 
+       // each line: driverId,name,phoneNumber,vehiclePlate,vehicleType
    public int loadDriversFromCSV(String driversFilePath) {
-      return 0;
+      if (driversFilePath == null)
+         return -1;
+      int count = 0;
+      try {
+         Scanner file = new Scanner(new File(driversFilePath));
+         while (file.hasNextLine()) {
+            String[] parts = file.nextLine().split(",");
+            if (parts.length != 5)
+               continue; // empty or wrong line
+            try {
+               int id = Integer.parseInt(parts[0].trim());
+               VehicleType type = VehicleType.valueOf(parts[4].trim());
+               IDriver driver = new Driver(id, parts[1].trim(), parts[2].trim(), parts[3].trim(), type);
+               if (addDriver(driver))
+                  count++;
+            } catch (IllegalArgumentException e) {
+                    // wrong id, phone, plate or vehicle type, skip the line
+            }
+         }
+         file.close();
+         return count;
+      } catch (FileNotFoundException e) {
+         return -1;
+      }
    }
 
+    // converts "MM/DD/YYYY HH:MM" to a DateTime, throws IllegalArgumentException if the format is wrong
+   private IDateTime parseCSVDateTime(String value) {
+      String[] halves = value.trim().split(" ");
+      if (halves.length != 2)
+         throw new IllegalArgumentException("Bad date/time");
+      String[] date = halves[0].split("/");
+      String[] time = halves[1].split(":");
+      if (date.length != 3 || time.length != 2)
+         throw new IllegalArgumentException("Bad date/time");
+      return new DateTime(Integer.parseInt(date[2]), Integer.parseInt(date[0]),
+            Integer.parseInt(date[1]), Integer.parseInt(time[0]), Integer.parseInt(time[1]));
+   }
+
+    // each line: type,pickupLocation,pickupDateTime,dropoffDateTime,dropoffLocation,driverId,riderIds
+    // riderIds is one ID for PRIVATE, or IDs separated by ';' for SHARED
    public int loadRidesFromCSV(String ridesFilePath) {
-      return 0;
+      if (ridesFilePath == null)
+         return -1;
+      int count = 0;
+      try {
+         Scanner file = new Scanner(new File(ridesFilePath));
+         while (file.hasNextLine()) {
+            String[] parts = file.nextLine().split(",");
+            if (parts.length != 7)
+               continue; // empty or wrong line
+            try {
+               String type = parts[0].trim();
+               String pickup = parts[1].trim();
+               ITimeSlot timeSlot = new TimeSlot(parseCSVDateTime(parts[2]), parseCSVDateTime(parts[3]));
+               String dropoff = parts[4].trim();
+               int driverId = Integer.parseInt(parts[5].trim());
+               int rideId = -1;
+            
+                    // the file has driverId before the rider IDs, the methods take the riders first
+               if (type.equals("PRIVATE")) {
+                  int riderId = Integer.parseInt(parts[6].trim());
+                  rideId = schedulePrivateRide(pickup, dropoff, timeSlot, riderId, driverId);
+               }
+               else if (type.equals("SHARED")) {
+                  String[] ids = parts[6].split(";");
+                  int[] riderIds = new int[ids.length];
+                  for (int i = 0; i < ids.length; i++)
+                     riderIds[i] = Integer.parseInt(ids[i].trim());
+                  rideId = scheduleSharedRide(pickup, dropoff, timeSlot, riderIds, driverId);
+               }
+            
+               if (rideId != -1)
+                  count++;
+            } catch (IllegalArgumentException e) {
+                    // wrong number, date or time slot, skip the line
+            }
+         }
+         file.close();
+         return count;
+      } catch (FileNotFoundException e) {
+         return -1;
+      }
    }
 
     // riders
