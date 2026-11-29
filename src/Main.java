@@ -116,10 +116,68 @@ public class Main {
                }
                break;
                
-            case 5: // schedule of a rider or a driver
+                        case 5: // schedule of a rider or a driver
+               try {
+                  System.out.print("Show the schedule of (1. Rider  2. Driver): ");
+                  int personType = Integer.parseInt(input.nextLine().trim());
+                  if (personType != 1 && personType != 2) {
+                     System.out.println("Invalid choice.");
+                     break;
+                  }
+               
+                  System.out.print("Enter ID: ");
+                  int personId = Integer.parseInt(input.nextLine().trim());
+               
+                  IPerson person;
+                  if (personType == 1)
+                     person = system.searchRiderById(personId);
+                  else
+                     person = system.searchDriverById(personId);
+               
+                  if (person == null) {
+                     System.out.println("No one found with this ID.");
+                     break;
+                  }
+               
+                     // the schedule BST in order = the rides sorted by time
+                  LinkedList<IRide> schedule = person.getSchedule().inOrder();
+                  if (schedule.empty()) {
+                     System.out.println("The schedule is empty.");
+                  } else {
+                     System.out.println("--- Schedule of " + person.getName() + " ---");
+                     schedule.findFirst();
+                     while (true) {
+                        System.out.println(schedule.retrieve().toString());
+                        if (schedule.last())
+                           break;
+                        schedule.findNext();
+                     }
+                  }
+               } catch (NumberFormatException e) {
+                  System.out.println("Error: Please enter a number.");
+               }
                break;
-            case 6: // size and height of the indexes
+               
+            case 6: // size, height and smallest possible height of each index
+               System.out.println("--- Indexes ---");
+               IndexName[] indexes = IndexName.values();
+               for (int i = 0; i < indexes.length; i++) {
+                  int n = system.indexSize(indexes[i]);
+                  int h = system.indexHeight(indexes[i]);
+               
+                     // smallest height = ceil(log2(n + 1)): the smallest h where a full tree (2^h - 1 nodes) holds n
+                  int minHeight = 0;
+                  int fullTree = 0;
+                  while (fullTree < n) {
+                     minHeight++;
+                     fullTree = fullTree * 2 + 1;
+                  }
+               
+                  System.out.println(indexes[i] + ": size = " + n + ", height = " + h
+                        + ", smallest possible height = " + minHeight);
+               }
                break;
+               
             case 7: // add a rider
                try {
                   System.out.print("Enter ID: ");
@@ -200,7 +258,49 @@ public class Main {
                }
                break;    
                           
-            case 9: // available drivers
+                        case 9: // available drivers of a vehicle type for a time slot
+               try {
+                  System.out.print("Choose vehicle type - enter a number (1. SEDAN  2. LUXURY_SEDAN  3. SUV  4. VAN): ");
+                  int typeChoice = Integer.parseInt(input.nextLine().trim());
+               
+                  VehicleType type = null;
+                  if (typeChoice == 1)
+                     type = VehicleType.SEDAN;
+                  else if (typeChoice == 2)
+                     type = VehicleType.LUXURY_SEDAN;
+                  else if (typeChoice == 3)
+                     type = VehicleType.SUV;
+                  else if (typeChoice == 4)
+                     type = VehicleType.VAN;
+               
+                  if (type == null) {
+                     System.out.println("Input Error: Invalid vehicle type.");
+                     break;
+                  }
+               
+                  System.out.print("Enter start date and time (MM/DD/YYYY HH:MM): ");
+                  IDateTime slotStart = readDateTime(input.nextLine());
+                  System.out.print("Enter end date and time (MM/DD/YYYY HH:MM): ");
+                  IDateTime slotEnd = readDateTime(input.nextLine());
+               
+                  ITimeSlot slot = new TimeSlot(slotStart, slotEnd); // throws if start is not before end
+               
+                  LinkedList<IDriver> available = system.findAvailableDrivers(slot, type);
+                  if (available.empty()) {
+                     System.out.println("No available drivers for this time slot.");
+                  } else {
+                     System.out.println("--- Available Drivers ---");
+                     available.findFirst();
+                     while (true) {
+                        System.out.println(available.retrieve().toString());
+                        if (available.last())
+                           break;
+                        available.findNext();
+                     }
+                  }
+               } catch (IllegalArgumentException e) {
+                  System.out.println("Input Error: invalid number, date or time slot.");
+               }
                break;
                
             case 10: // add a ride
@@ -313,6 +413,19 @@ public class Main {
          }
       } while (choice != 0);
    
-      input.close();
+            input.close();
+   }
+
+    // converts "MM/DD/YYYY HH:MM" to a DateTime, throws IllegalArgumentException if the format is wrong
+   private static IDateTime readDateTime(String text) {
+      String[] halves = text.trim().split(" ");
+      if (halves.length != 2)
+         throw new IllegalArgumentException("Bad date/time");
+      String[] date = halves[0].split("/");
+      String[] time = halves[1].split(":");
+      if (date.length != 3 || time.length != 2)
+         throw new IllegalArgumentException("Bad date/time");
+      return new DateTime(Integer.parseInt(date[2]), Integer.parseInt(date[0]),
+            Integer.parseInt(date[1]), Integer.parseInt(time[0]), Integer.parseInt(time[1]));
    }
 }
