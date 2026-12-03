@@ -7,10 +7,7 @@ public abstract class Ride implements IRide {
    protected IDriver driver;
 
    public Ride(int rideId, String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, IDriver driver) {
-      if (timeSlot == null ||
-         timeSlot.getStart() == null ||
-         timeSlot.getEnd() == null ||
-         timeSlot.getStart().compareTo(timeSlot.getEnd()) >= 0)
+      if (timeSlot == null || timeSlot.getStart() == null || timeSlot.getEnd() == null || timeSlot.getStart().compareTo(timeSlot.getEnd()) >= 0)
          throw new IllegalArgumentException("Invalid ride time interval");
    
       this.rideId = rideId;
