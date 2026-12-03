@@ -132,13 +132,24 @@ public class RideSharingSystem implements IRideSharingSystem {
    }
  
 
-       // each line: driverId,name,phoneNumber,vehiclePlate,vehicleType
+        // bonus: the drivers are added middle first so the driver-ID index is balanced
    public int loadDriversFromCSV(String driversFilePath) {
       if (driversFilePath == null)
          return -1;
-      int count = 0;
       try {
+            // 1. count the lines to know the size of the array
+         int lines = 0;
          Scanner file = new Scanner(new File(driversFilePath));
+         while (file.hasNextLine()) {
+            file.nextLine();
+            lines++;
+         }
+         file.close();
+      
+            // 2. read the valid drivers into the array
+         IDriver[] drivers = new IDriver[lines];
+         int n = 0;
+         file = new Scanner(new File(driversFilePath));
          while (file.hasNextLine()) {
             String[] parts = file.nextLine().split(",");
             if (parts.length != 5)
@@ -146,18 +157,63 @@ public class RideSharingSystem implements IRideSharingSystem {
             try {
                int id = Integer.parseInt(parts[0].trim());
                VehicleType type = VehicleType.valueOf(parts[4].trim());
-               IDriver driver = new Driver(id, parts[1].trim(), parts[2].trim(), parts[3].trim(), type);
-               if (addDriver(driver))
-                  count++;
+               drivers[n] = new Driver(id, parts[1].trim(), parts[2].trim(), parts[3].trim(), type);
+               n++;
             } catch (IllegalArgumentException e) {
                     // wrong id, phone, plate or vehicle type, skip the line
             }
          }
          file.close();
-         return count;
+      
+            // 3. sort the drivers by ID
+         mergeSort(drivers, 0, n - 1);
+      
+            // 4. add the middle driver first, then the middle of each half
+         return addBalanced(drivers, 0, n - 1);
       } catch (FileNotFoundException e) {
          return -1;
       }
+   }
+
+    // adds drivers[first..last] middle first, returns how many were added
+   private int addBalanced(IDriver[] drivers, int first, int last) {
+      if (first > last)
+         return 0;
+      int mid = (first + last) / 2;
+      int count = 0;
+      if (addDriver(drivers[mid]))
+         count = 1;
+      count += addBalanced(drivers, first, mid - 1);  // smaller IDs: left subtree
+      count += addBalanced(drivers, mid + 1, last);   // bigger IDs: right subtree
+      return count;
+   }
+
+    // merge sort from the lecture, sorts people by ID (works for drivers and riders)
+   private void mergeSort(IPerson[] A, int l, int r) {
+      if (l >= r)
+         return;
+      int m = (l + r) / 2;
+      mergeSort(A, l, m);      // sort first half
+      mergeSort(A, m + 1, r);  // sort second half
+      merge(A, l, m, r);       // merge
+   }
+
+   private void merge(IPerson[] A, int l, int m, int r) {
+      IPerson[] B = new IPerson[r - l + 1];
+      int i = l, j = m + 1, k = 0;
+      while (i <= m && j <= r)
+         if (A[i].getId() <= A[j].getId())
+            B[k++] = A[i++];
+         else
+            B[k++] = A[j++];
+      if (i > m)
+         while (j <= r)
+            B[k++] = A[j++];
+      else
+         while (i <= m)
+            B[k++] = A[i++];
+      for (k = 0; k < B.length; k++)
+         A[l + k] = B[k]; // copy back to the same part of A
    }
 
     // converts "MM/DD/YYYY HH:MM" to a DateTime, throws IllegalArgumentException if the format is wrong
